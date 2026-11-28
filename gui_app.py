@@ -11,15 +11,18 @@ image = (
     .add_local_dir("gui", remote_path="/root/gui")
 )
 
+# Pass the backend URL to the GUI container.
+backend = modal.Secret.from_dict({
+    "API_URL": os.environ.get("BACKEND_API_URL", ""),
+})
+
 
 @app.function(
     image=image,
     max_containers=1,
     startup_timeout=300,
     scaledown_window=300,
-    env={
-	"API_URL": os.environ["BACKEND_API_URL"],
-    },
+    secrets=[backend],
 )
 @modal.asgi_app()
 def ui():
