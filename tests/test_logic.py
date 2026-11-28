@@ -1,8 +1,8 @@
 import pytest
 from PIL import Image
 
-from mylib.image_classifier import ( # We import the classes and the logic functions
-    CLASSES, 
+from mylib.image_classifier import (  # We import the classes and the logic functions
+    CLASSES,
     predict_image,
     preprocess_image,
     resize_image,
