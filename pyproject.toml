@@ -1,10 +1,12 @@
-
 [project]
 name = "mlops-labs-1-to-3"
-version = "0.1.0"
-description = "Image classification application for MLOps Lab 1"
+version = "0.2.0"
+description = "Image classification application for MLOps, containerized with Docker and deployed on Modal with a Gradio GUI"
 readme = "README.md"
 requires-python = ">=3.13"
+
+# Runtime dependencies:
+# These are installed in the backend Docker image.
 dependencies = [
     "click>=8.5.1",
     "fastapi>=0.165.0",
@@ -14,10 +16,14 @@ dependencies = [
     "uvicorn>=0.54.0",
 ]
 
+# Development dependencies:
+# These are installed locally using uv sync.
+# They are NOT included in the backend Docker image.
 [dependency-groups]
 dev = [
     "black>=26.10.1",
     "httpx>=0.29.0",
+    "modal>=1.6.3",
     "pylint>=4.1.4",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
