@@ -18,7 +18,7 @@ image = (
     startup_timeout=300,
     scaledown_window=300,
     env={
-        "API_URL": os.environ["BACKEND_API_URL"],
+	"API_URL": os.environ["BACKEND_API_URL"],
     },
 )
 @modal.asgi_app()
