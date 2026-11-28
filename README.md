@@ -1,7 +1,7 @@
 
 # MLOps Labs 1–3
 
-![CI](https://github.com/Miguel153891/MLOps-Labs-1-to-3/actions/workflows/CI.yml/badge.svg)
+![CICD](https://github.com/Miguel153891/MLOps-Labs-1-to-3/actions/workflows/CICD.yml/badge.svg)
 
 Image classification application developed as part of the MLOps laboratory assignments.
 
