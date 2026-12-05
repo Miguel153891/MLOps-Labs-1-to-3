@@ -37,7 +37,7 @@ def test_health(client):
 
     payload = response.json()
     assert payload["status"] == "ok"
-    assert payload["model"]["registered_model"] == "pet-classifier"
+    assert payload["model"]["registered_model"] == "workspace.pet_classifier.pet_classifier"
     assert "CPUExecutionProvider" in payload["providers"]
 
 
