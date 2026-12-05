@@ -8,7 +8,7 @@ from PIL import Image
 
 # Backend URL is configured through an environment variable.
 # Locally, it defaults to the FastAPI server on port 8000.
-API_URL = os.environ.get("API_URL", "http://localhost:8000")
+API_URL = os.environ.get("API_URL", "http://localhost:8000").rstrip("/")
 
 
 def predict_image(image):

@@ -10,8 +10,9 @@ from mylib.image_classifier import CLASSES
 
 @pytest.fixture
 def client():
-    """Create a FastAPI test client."""
-    return TestClient(app)
+    """Create a client and run the FastAPI lifespan."""
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 @pytest.fixture
@@ -25,23 +26,22 @@ def sample_image():
 
 
 def test_home(client):
-    """Test the homepage."""
     response = client.get("/")
-
     assert response.status_code == 200
     assert "Image Classification API" in response.text
 
 
 def test_health(client):
-    """Test the health endpoint."""
     response = client.get("/health")
-
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+
+    payload = response.json()
+    assert payload["status"] == "ok"
+    assert payload["model"]["registered_model"] == "pet-classifier"
+    assert "CPUExecutionProvider" in payload["providers"]
 
 
 def test_predict(client, sample_image):
-    """Test successful image prediction."""
     response = client.post(
         "/predict",
         files={"file": ("test.jpg", sample_image, "image/jpeg")},
@@ -52,7 +52,6 @@ def test_predict(client, sample_image):
 
 
 def test_predict_invalid_image(client):
-    """Test prediction with an invalid image."""
     response = client.post(
         "/predict",
         files={"file": ("invalid.jpg", b"not an image", "image/jpeg")},
@@ -63,21 +62,15 @@ def test_predict_invalid_image(client):
 
 
 def test_predict_missing_file(client):
-    """Test prediction without an uploaded image."""
     response = client.post("/predict")
-
     assert response.status_code == 422
 
 
 def test_resize(client, sample_image):
-    """Test successful image resizing."""
     response = client.post(
         "/resize",
         files={"file": ("test.jpg", sample_image, "image/jpeg")},
-        data={
-            "width": "224",
-            "height": "224",
-        },
+        data={"width": "224", "height": "224"},
     )
 
     assert response.status_code == 200
@@ -88,14 +81,10 @@ def test_resize(client, sample_image):
 
 
 def test_resize_invalid_image(client):
-    """Test resizing an invalid image."""
     response = client.post(
         "/resize",
         files={"file": ("invalid.jpg", b"not an image", "image/jpeg")},
-        data={
-            "width": "224",
-            "height": "224",
-        },
+        data={"width": "224", "height": "224"},
     )
 
     assert response.status_code == 400
@@ -103,21 +92,16 @@ def test_resize_invalid_image(client):
 
 
 def test_resize_invalid_dimensions(client, sample_image):
-    """Test resizing with non-positive dimensions."""
     response = client.post(
         "/resize",
         files={"file": ("test.jpg", sample_image, "image/jpeg")},
-        data={
-            "width": "0",
-            "height": "224",
-        },
+        data={"width": "0", "height": "224"},
     )
 
     assert response.status_code == 400
 
 
 def test_resize_missing_parameters(client, sample_image):
-    """Test resizing without required form parameters."""
     response = client.post(
         "/resize",
         files={"file": ("test.jpg", sample_image, "image/jpeg")},
@@ -127,14 +111,10 @@ def test_resize_missing_parameters(client, sample_image):
 
 
 def test_resize_non_numeric_dimensions(client, sample_image):
-    """Test resizing with non-numeric dimensions."""
     response = client.post(
         "/resize",
         files={"file": ("test.jpg", sample_image, "image/jpeg")},
-        data={
-            "width": "abc",
-            "height": "224",
-        },
+        data={"width": "abc", "height": "224"},
     )
 
     assert response.status_code == 422

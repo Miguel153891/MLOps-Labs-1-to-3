@@ -1,7 +1,5 @@
+name: CICD Lab3
 
-name: CICD
-
-# Run the pipeline whenever code is pushed or a pull request is opened.
 on:
   push:
     branches: ["main"]
@@ -9,7 +7,6 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
-# Give the workflow read-only access to the repository.
 permissions:
   contents: read
 
@@ -17,45 +14,36 @@ env:
   IMAGE_NAME: image-classifier-api
 
 jobs:
-  # It reproduces the same checks as make all, but as separate GitHub Actions steps. That way, if something fails, we can identify exactly which stage failed.
   build:
-    name: Build and test
+    name: Build and test Lab3
     runs-on: ubuntu-latest
 
     steps:
-      # Download the repository.
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Install uv.
       - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
 
-      # Install Python 3.13.
       - name: Set up Python
         run: uv python install 3.13
 
-      # Install project dependencies.
       - name: Install dependencies
         run: make install
 
-      # Check code formatting.
       - name: Check formatting
         run: make format-check
 
-      # Run static code analysis.
       - name: Lint
         run: make lint
 
-      # Run automated tests and coverage.
       - name: Test
         run: make test
 
-  # Build the Docker image, check that the container works and publish it to Docker Hub.
   docker:
-    name: Build, smoke-test and push Docker image
+    name: Build, smoke-test and push Lab3 image
     runs-on: ubuntu-latest
     needs: build
 
@@ -66,31 +54,30 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build the image
+      - name: Build Lab3 image
         uses: docker/build-push-action@v6
         with:
           context: .
           load: true
-          tags: ${{ env.IMAGE_NAME }}:test
+          tags: image-classifier-api:lab3-test
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Smoke test (the container starts and answers /health)
+      - name: Smoke test Lab3 API
         run: |
-          docker run -d --name api -p 8000:8000 ${{ env.IMAGE_NAME }}:test
+          docker run -d --name api-lab3 -p 8000:8000 image-classifier-api:lab3-test
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:8000/health; then
               echo
-              echo "API is up"
+              echo "Lab3 API is up"
               exit 0
             fi
             sleep 1
           done
-          echo "The API did not start"
-          docker logs api
+          echo "Lab3 API did not start"
+          docker logs api-lab3
           exit 1
 
-      # Only for pushes to main (not for pull requests).
       - name: Login to Docker Hub
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: docker/login-action@v3
@@ -98,20 +85,19 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Push the image (tags latest and commit SHA)
+      - name: Push Lab3 image
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/image-classifier-api:lab3-latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/image-classifier-api:lab3-${{ github.sha }}
           cache-from: type=gha
 
-  # Deploy the API (backend) on Modal.
   deploy-backend:
-    name: Deploy backend on Modal
+    name: Deploy Lab3 API on Modal
     runs-on: ubuntu-latest
     needs: docker
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -120,22 +106,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up uv
+      - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
 
-      # Modal uses the image of this commit (tag = commit SHA) pushed by the docker job.
-      - name: Deploy modal_app.py
+      - name: Deploy Lab3 API
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
-          DOCKER_IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-        run: uv run --locked modal deploy modal_app.py
+          DOCKER_IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/image-classifier-api:lab3-${{ github.sha }}
+        run: uv run --locked modal deploy modal_app_lab3.py
 
-  # Deploy the GUI (frontend) on Modal.
   deploy-gui:
-    name: Deploy GUI on Modal
+    name: Deploy Lab3 GUI on Modal
     runs-on: ubuntu-latest
     needs: deploy-backend
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -144,16 +128,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up uv
+      - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
 
-      # BACKEND_API_URL is the fixed public URL of the API on Modal.
-      - name: Deploy gui_app.py
+      - name: Deploy Lab3 GUI
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
-          BACKEND_API_URL: ${{ secrets.BACKEND_API_URL }}
-        run: uv run --locked modal deploy gui_app.py
-
+          BACKEND_API_URL_LAB3: ${{ secrets.BACKEND_API_URL_LAB3 }}
+        run: uv run --locked modal deploy gui_app_lab3.py

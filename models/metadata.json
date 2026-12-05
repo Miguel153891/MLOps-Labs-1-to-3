@@ -1,9 +1,9 @@
 {
-    "registered_model": "pet-classifier",
-    "version": 1,
-    "run_id": "10bb66dbb86a40d4844429aefb473d75",
-    "validation_accuracy": 0.8722826086956522,
-    "test_accuracy": 0.8620877623330607,
+    "registered_model": "workspace.pet_classifier.pet_classifier",
+    "version": "1",
+    "run_id": "2fd115dd84104022b7c710807bea967d",
+    "validation_accuracy": 0.8926630434782609,
+    "test_accuracy": 0.8825292995366585,
     "onnx_file": "model.onnx",
     "labels_file": "labels.json"
 }

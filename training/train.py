@@ -1,4 +1,3 @@
-
 import argparse
 
 import mlflow
@@ -138,18 +137,20 @@ def main():
     )
 
     with mlflow.start_run(run_name=run_name):
-        mlflow.log_params({
-            "model": "MobileNetV2",
-            "learning_rate": args.learning_rate,
-            "batch_size": args.batch_size,
-            "epochs": args.epochs,
-            "seed": args.seed,
-            "dataset": "Oxford-IIIT Pet",
-            "num_classes": 37,
-            "optimizer": "Adam",
-            "loss": "CrossEntropyLoss",
-            "pretrained_weights": "IMAGENET1K_V1",
-        })
+        mlflow.log_params(
+            {
+                "model": "MobileNetV2",
+                "learning_rate": args.learning_rate,
+                "batch_size": args.batch_size,
+                "epochs": args.epochs,
+                "seed": args.seed,
+                "dataset": "Oxford-IIIT Pet",
+                "num_classes": 37,
+                "optimizer": "Adam",
+                "loss": "CrossEntropyLoss",
+                "pretrained_weights": "IMAGENET1K_V1",
+            }
+        )
 
         model, history = train_model(
             learning_rate=args.learning_rate,

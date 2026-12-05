@@ -12,9 +12,11 @@ image = (
     .add_local_dir("gui", remote_path="/root/gui")
 )
 
+backend_url = os.environ.get("BACKEND_API_URL_LAB3", "").strip().rstrip("/")
+
 backend = modal.Secret.from_dict(
     {
-        "API_URL": os.environ.get("BACKEND_API_URL_LAB3", ""),
+        "API_URL": backend_url,
     }
 )
 

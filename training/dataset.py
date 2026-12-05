@@ -1,4 +1,3 @@
-
 import random
 from pathlib import Path
 
@@ -31,9 +30,7 @@ def set_seed(seed=RANDOM_SEED):
 
 def get_class_names(root="data"):
     """Read class names in the numeric label order used by Oxford-IIIT Pet."""
-    annotation_file = (
-        Path(root) / "oxford-iiit-pet" / "annotations" / "list.txt"
-    )
+    annotation_file = Path(root) / "oxford-iiit-pet" / "annotations" / "list.txt"
 
     if not annotation_file.exists():
         raise FileNotFoundError(
@@ -62,16 +59,12 @@ def get_class_names(root="data"):
             existing_name = class_mapping.get(class_id)
 
             if existing_name is not None and existing_name != class_name:
-                raise ValueError(
-                    f"Inconsistent class name for label {class_id}."
-                )
+                raise ValueError(f"Inconsistent class name for label {class_id}.")
 
             class_mapping[class_id] = class_name
 
     if len(class_mapping) != NUM_CLASSES:
-        raise ValueError(
-            f"Expected {NUM_CLASSES} classes, found {len(class_mapping)}."
-        )
+        raise ValueError(f"Expected {NUM_CLASSES} classes, found {len(class_mapping)}.")
 
     if sorted(class_mapping) != list(range(1, NUM_CLASSES + 1)):
         raise ValueError("Dataset class IDs are not consecutive from 1 to 37.")
@@ -80,10 +73,12 @@ def get_class_names(root="data"):
 
 
 def get_transform():
-    return transforms.Compose([
-        transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)),
-        transforms.ToTensor(),
-    ])
+    return transforms.Compose(
+        [
+            transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)),
+            transforms.ToTensor(),
+        ]
+    )
 
 
 def get_dataloaders(batch_size=BATCH_SIZE, seed=RANDOM_SEED):

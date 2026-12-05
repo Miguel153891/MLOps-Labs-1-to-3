@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -20,7 +19,6 @@ from training.dataset import (
     set_seed,
 )
 
-
 OUTPUT_DIR = Path("models")
 ONNX_PATH = OUTPUT_DIR / "model.onnx"
 LABELS_PATH = OUTPUT_DIR / "labels.json"
@@ -28,9 +26,7 @@ METADATA_PATH = OUTPUT_DIR / "metadata.json"
 
 
 def select_best_version(client):
-    versions = client.search_model_versions(
-        filter_string=f"name='{MODEL_NAME}'"
-    )
+    versions = client.search_model_versions(filter_string=f"name='{MODEL_NAME}'")
 
     candidates = []
 
@@ -42,9 +38,7 @@ def select_best_version(client):
             candidates.append((version, accuracy))
 
     if not candidates:
-        raise RuntimeError(
-            "No registered models with validation accuracy were found."
-        )
+        raise RuntimeError("No registered models with validation accuracy were found.")
 
     return max(candidates, key=lambda item: item[1])
 
@@ -156,9 +150,7 @@ def main():
 
     # Do not evaluate the official test partition a second time.
     selected_run = client.get_run(best_version.run_id)
-    existing_test_accuracy = selected_run.data.metrics.get(
-        "test_accuracy"
-    )
+    existing_test_accuracy = selected_run.data.metrics.get("test_accuracy")
 
     if existing_test_accuracy is None:
         test_accuracy = evaluate_test_set(model)

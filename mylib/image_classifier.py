@@ -1,14 +1,16 @@
-
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
-
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
 IMAGE_SIZE = 224
+
+with (MODEL_DIR / "labels.json").open(encoding="utf-8") as labels_file:
+    CLASSES = json.load(labels_file)
 
 
 class OnnxImageClassifier:
@@ -24,9 +26,7 @@ class OnnxImageClassifier:
 
         for path in (model_path, labels_path, metadata_path):
             if not path.is_file():
-                raise FileNotFoundError(
-                    f"Required model artifact not found: {path}"
-                )
+                raise FileNotFoundError(f"Required model artifact not found: {path}")
 
         options = ort.SessionOptions()
         options.intra_op_num_threads = 2
@@ -36,7 +36,6 @@ class OnnxImageClassifier:
             sess_options=options,
             providers=["CPUExecutionProvider"],
         )
-
         self.input_name = self.session.get_inputs()[0].name
 
         with labels_path.open("r", encoding="utf-8") as file:
@@ -67,15 +66,12 @@ class OnnxImageClassifier:
 
     def predict(self, image):
         input_array = self.preprocess(image)
-
         outputs = self.session.run(
             None,
             {self.input_name: input_array},
         )
 
-        logits = outputs[0][0]
-        predicted_index = int(np.argmax(logits))
-
+        predicted_index = int(np.argmax(outputs[0][0]))
         return self.labels[predicted_index]
 
     def health(self):
@@ -84,6 +80,17 @@ class OnnxImageClassifier:
             "model": self.metadata,
             "providers": self.session.get_providers(),
         }
+
+
+@lru_cache(maxsize=1)
+def _default_classifier():
+    """Load one shared ONNX classifier for CLI predictions."""
+    return OnnxImageClassifier()
+
+
+def predict_image(image):
+    """Predict an image using the default ONNX model."""
+    return _default_classifier().predict(image)
 
 
 def resize_image(image, width, height):

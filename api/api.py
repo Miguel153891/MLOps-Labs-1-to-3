@@ -1,4 +1,3 @@
-
 from contextlib import asynccontextmanager
 from io import BytesIO
 from pathlib import Path
@@ -22,20 +21,19 @@ from mylib.image_classifier import (
     resize_image,
 )
 
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(application: FastAPI):
     # Load the ONNX model once when this API process starts.
-    app.state.classifier = OnnxImageClassifier()
+    application.state.classifier = OnnxImageClassifier()
 
     yield
 
     # Release the session when the application shuts down.
-    app.state.classifier = None
+    application.state.classifier = None
 
 
 app = FastAPI(

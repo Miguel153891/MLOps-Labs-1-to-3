@@ -1,274 +1,76 @@
-# MLOps Labs 1–3
-
-![CICD](https://github.com/Miguel153891/MLOps-Labs-1-to-3/actions/workflows/CICD.yml/badge.svg)
-
-Image classification application developed as part of the MLOps laboratory assignments.
-
-## Lab 1 — Random Image Classification
-
-### Features
-
-- Random image classification using predefined classes.
-- Image preprocessing and resizing with Pillow.
-- Command-line interface built with Click.
-- REST API built with FastAPI.
-- Automated tests using Pytest.
-- Code formatting with Black.
-- Static analysis with Pylint.
-- Continuous Integration with GitHub Actions.
-
-### Requirements
-
-- Python 3.13
-- uv
-
-### Installation
-
-Clone the repository and install dependencies:
-
-```bash
-git clone https://github.com/Miguel153891/MLOps-Labs-1-to-3.git
-cd MLOps-Labs-1-to-3
-make install
-```
-
-### Command-Line Interface
-
-Display available commands:
-
-```bash
-uv run python -m cli.cli --help
-```
-
-Predict an image:
-
-```bash
-uv run python -m cli.cli predict path/to/image.jpg
-```
-
-Resize an image:
-
-```bash
-uv run python -m cli.cli resize path/to/image.jpg \
-    --width 224 \
-    --height 224 \
-    --output resized.jpg
-```
-
-Replace `path/to/image.jpg` with the path to an actual image.
-
-### REST API
-
-Start the API:
-
-```bash
-make run-api
-```
-
-Interactive API documentation:
-
-http://localhost:8000/docs
-
-Available endpoints:
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/` | Homepage |
-| GET | `/health` | Health check |
-| POST | `/predict` | Predict image class |
-| POST | `/resize` | Resize uploaded image |
-
----
-
-## Lab 2 — Docker, Gradio and CI/CD
-
-Lab 2 extends the application with a web-based frontend, containerization, cloud deployment, and an automated CI/CD pipeline.
-
-### Features
-
-- Gradio frontend for uploading and classifying images.
-- FastAPI backend serving predictions through HTTP endpoints.
-- Communication between the frontend and backend using HTTP requests.
-- Docker multi-stage build for the backend.
-- Docker image published to Docker Hub.
-- Backend and frontend deployed on Modal.
-- Automated CI/CD pipeline using GitHub Actions.
-- Automatic deployment after successful pushes to the `main` branch.
+## Lab 3 — Pet Image Classification with MLOps
 
 ### Architecture
 
-The application consists of three main components:
+Lab3 extends the previous image-classification application with a transfer-learning training pipeline and remote model management.
 
-1. **Frontend:** Gradio application that allows users to upload images and view predictions.
-2. **Backend:** FastAPI application that receives images and returns classification predictions.
-3. **CI/CD:** GitHub Actions builds, tests, publishes and deploys the application.
+- **Training:** MobileNetV2 transfer learning using the Oxford-IIIT Pet dataset.
+- **Experiment tracking:** MLflow with a remote Databricks tracking server.
+- **Hyperparameter optimization:** Optuna with a seeded TPE sampler and MedianPruner.
+- **Model registry:** Databricks Unity Catalog.
+- **Model export:** ONNX, opset 18.
+- **Inference:** ONNX Runtime using CPU execution.
+- **Backend:** FastAPI deployed on Modal.
+- **Frontend:** Gradio GUI deployed on Modal.
+- **Containerization:** Docker.
 
-The frontend communicates with the backend through its `/predict` HTTP endpoint.
+### Registered model
 
-### Live Deployments
+Registered model: `workspace.pet_classifier.pet_classifier`
 
-**Gradio frontend:**
+Selected version: `1`
 
-https://miguel153891--mlops-image-classifier-gui-ui.us-east.modal.run/
+- Validation accuracy: **89.27%**
+- Official test accuracy: **88.25%**
+- ONNX export verified against the original model.
 
-**FastAPI backend:**
+The model, labels and metadata are included in the repository under `models/`.
 
-https://miguel153891--mlops-image-classifier-api-fastapi-app.us-east.modal.run/
+### Optuna optimization
 
-**Backend API documentation:**
+The experiment used a seeded TPE sampler and MedianPruner.
 
-https://miguel153891--mlops-image-classifier-api-fastapi-app.us-east.modal.run/docs
+The search space included:
+- Learning rate
+- Batch size
 
-**Docker Hub image:**
+Best trial: **Trial 2**
 
-https://hub.docker.com/r/miguel153891/image-classifier-api
+- Learning rate: `0.001037386312842058`
+- Batch size: `16`
+- Trial validation accuracy: approximately **88.99%**
 
-### Running the GUI Locally
+Five trials were attempted: three completed and two were pruned. The best configuration was used for final training and model registration.
 
-Install the GUI dependencies:
+### Deployments
 
-```bash
-uv pip install -r gui/requirements.txt
-```
+**Lab3 API**
 
-Start the backend separately:
+https://miguel153891--mlops-image-classifier-api-lab3-fastapi-app.us-east.modal.run
 
-```bash
-make run-api
-```
+**Lab3 API documentation**
 
-In another terminal, start the Gradio frontend:
+https://miguel153891--mlops-image-classifier-api-lab3-fastapi-app.us-east.modal.run/docs
 
-```bash
-API_URL=http://localhost:8000 uv run python gui/app.py
-```
+**Lab3 GUI**
 
-The GUI will be available at:
+https://miguel153891--mlops-image-classifier-gui-lab3-ui.us-east.modal.run
 
-http://localhost:7860
+### CI/CD
 
-### Docker
+The active GitHub Actions workflow is `.github/workflows/CICD.yml`.
 
-Build the backend Docker image:
+It:
+1. Installs dependencies.
+2. Checks formatting.
+3. Runs Pylint.
+4. Runs automated tests and coverage.
+5. Builds the Docker image.
+6. Starts the container and checks the API health endpoint.
+7. Pushes the image to Docker Hub.
+8. Deploys the Lab3 API to Modal.
+9. Deploys the Lab3 GUI to Modal.
 
-```bash
-docker build -t image-classifier-api .
-```
+Deployments run on pushes to `main`, not on pull requests.
 
-Run the container:
-
-```bash
-docker run -p 8000:8000 image-classifier-api
-```
-
-Check that the API is running:
-
-```bash
-curl http://localhost:8000/health
-```
-
-Expected response:
-
-```json
-{"status":"ok"}
-```
-
-### CI/CD Pipeline
-
-The project uses GitHub Actions to automate testing, Docker image publishing and Modal deployments.
-
-The workflow is defined in:
-
-`.github/workflows/CICD.yml`
-
-The pipeline contains four jobs:
-
-| Job | Description |
-|---|---|
-| `build` | Installs dependencies and runs formatting checks, linting and tests. |
-| `docker` | Builds the Docker image, smoke-tests the API and pushes the image to Docker Hub. |
-| `deploy-backend` | Deploys the FastAPI backend to Modal using the Docker image built for the current commit. |
-| `deploy-gui` | Deploys the Gradio frontend to Modal using the configured backend URL. |
-
-The pipeline runs on pushes and pull requests targeting `main`.
-
-Deployments are performed automatically on successful pushes to `main`.
-
-Docker images are published with two tags:
-
-- `latest`
-- The Git commit SHA
-
-This allows each backend deployment to use the Docker image associated with the specific commit.
-
-### GitHub Actions Secrets
-
-The following repository secrets are required for automated deployments:
-
-| Secret | Purpose |
-|---|---|
-| `DOCKERHUB_USERNAME` | Docker Hub username |
-| `DOCKERHUB_TOKEN` | Docker Hub authentication token |
-| `MODAL_TOKEN_ID` | Modal authentication |
-| `MODAL_TOKEN_SECRET` | Modal authentication |
-| `BACKEND_API_URL` | Public URL of the deployed FastAPI backend |
-
-These values are configured in the repository's GitHub Actions secrets and are not stored directly in the source code.
-
----
-
-## Testing and Code Quality
-
-Run the complete CI pipeline locally:
-
-```bash
-make all
-```
-
-Individual commands:
-
-```bash
-make format
-make format-check
-make lint
-make test
-```
-
-The test suite includes unit tests for the classification logic, CLI commands, and API endpoints.
-
----
-
-## Project Structure
-
-```text
-.
-├── .github/
-│   └── workflows/
-│       └── CICD.yml
-├── api/
-│   ├── __init__.py
-│   └── api.py
-├── cli/
-│   ├── __init__.py
-│   └── cli.py
-├── gui/
-│   ├── __init__.py
-│   ├── app.py
-│   └── requirements.txt
-├── mylib/
-│   ├── __init__.py
-│   └── image_classifier.py
-├── templates/
-│   └── home.html
-├── tests/
-│   ├── test_api.py
-│   ├── test_cli.py
-│   └── test_logic.py
-├── Dockerfile
-├── gui_app.py
-├── modal_app.py
-├── Makefile
-├── pyproject.toml
-├── README.md
-└── uv.lock
-```
+The Lab2 workflow is preserved in the historical Lab2 commit/tag.

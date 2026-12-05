@@ -1,4 +1,3 @@
-
 import torch
 import torch.nn as nn
 from torchvision.models import MobileNet_V2_Weights, mobilenet_v2
@@ -29,9 +28,7 @@ class ImageClassifier(nn.Module):
 
         self.normalization = Normalize()
 
-        self.backbone = mobilenet_v2(
-            weights=MobileNet_V2_Weights.IMAGENET1K_V1
-        )
+        self.backbone = mobilenet_v2(weights=MobileNet_V2_Weights.IMAGENET1K_V1)
 
         for parameter in self.backbone.features.parameters():
             parameter.requires_grad = False
