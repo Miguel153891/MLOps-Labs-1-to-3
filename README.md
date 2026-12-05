@@ -675,9 +675,7 @@ MLOps-Labs-1-to-3/
 ├── .gitignore
 ├── Dockerfile
 ├── Makefile
-├── modal_app.py
 ├── modal_app_lab3.py
-├── gui_app.py
 ├── gui_app_lab3.py
 ├── pyproject.toml
 ├── README.md
