@@ -1,22 +1,47 @@
-from pathlib import Path
-from io import BytesIO
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from contextlib import asynccontextmanager
+from io import BytesIO
+from pathlib import Path
+
+from fastapi import (
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    UploadFile,
+)
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
-from fastapi import Request
 from PIL import Image, UnidentifiedImageError
 
 from mylib.image_classifier import (
-    predict_image,
-    resize_image,
+    OnnxImageClassifier,
     preprocess_image,
+    resize_image,
 )
 
-app = FastAPI(title="Image Classification API")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Load the ONNX model once when this API process starts.
+    app.state.classifier = OnnxImageClassifier()
+
+    yield
+
+    # Release the session when the application shuts down.
+    app.state.classifier = None
+
+
+app = FastAPI(
+    title="Image Classification API",
+    lifespan=lifespan,
+)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -29,20 +54,27 @@ async def home(request: Request):
 
 
 @app.get("/health")
-async def health():
-    """Check whether the API is running."""
-    return {"status": "ok"}
+async def health(request: Request):
+    """Check API status and the loaded model."""
+    return request.app.state.classifier.health()
 
 
 @app.post("/predict")
-async def predict(file: UploadFile = File(...)):
+async def predict(
+    request: Request,
+    file: UploadFile = File(...),
+):
     """Predict the class of an uploaded image."""
     try:
         contents = await file.read()
 
         with Image.open(BytesIO(contents)) as image:
             image = preprocess_image(image)
-            prediction = predict_image(image)
+
+            prediction = await run_in_threadpool(
+                request.app.state.classifier.predict,
+                image.copy(),
+            )
 
         return {"prediction": prediction}
 
@@ -92,4 +124,9 @@ async def resize(
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("api.api:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run(
+        "api.api:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True,
+    )

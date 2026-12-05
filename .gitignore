@@ -225,3 +225,10 @@ __marimo__/
 # Generated test images
 resized.jpg
 test_image.jpg
+
+# Lab 3: training data and experiment artifacts
+data/
+mlflow.db
+mlruns/
+plots/
+results/

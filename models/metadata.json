@@ -1,0 +1,9 @@
+{
+    "registered_model": "pet-classifier",
+    "version": 1,
+    "run_id": "10bb66dbb86a40d4844429aefb473d75",
+    "validation_accuracy": 0.8722826086956522,
+    "test_accuracy": 0.8620877623330607,
+    "onnx_file": "model.onnx",
+    "labels_file": "labels.json"
+}
